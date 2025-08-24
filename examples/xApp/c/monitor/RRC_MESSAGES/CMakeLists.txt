@@ -29,15 +29,15 @@ else()
   message(FATAL_ERROR "unknown NR_RRC_RELEASE ${NR_RRC_RELEASE}")
 endif()
 
-find_program(ASN1C_EXEC_PATH asn1c HINTS /opt/asn1c/bin)
+find_program(ASN1C_EXEC_PATH asn1c HINTS /usr/local/bin/)
 set(ASN1C_EXEC ${ASN1C_EXEC_PATH} CACHE FILEPATH "path to asn1c executable")
 add_custom_command(OUTPUT ${nr_rrc_source} ${nr_rrc_headers}
-  COMMAND ASN1C_PREFIX=NR_ ${ASN1C_EXEC} -pdu=all -fcompound-names -gen-UPER -no-gen-BER -no-gen-JER -no-gen-OER -gen-APER -no-gen-example -findirect-choice -D ${CMAKE_CURRENT_BINARY_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/${NR_RRC_GRAMMAR}
+  COMMAND ASN1C_PREFIX=NR_ ${ASN1C_EXEC} -pdu=all -fcompound-names -no-gen-OER -no-gen-example -findirect-choice -D ${CMAKE_CURRENT_BINARY_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/${NR_RRC_GRAMMAR}
   DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${NR_RRC_GRAMMAR}
   COMMENT "Generating NR RRC source file from ${CMAKE_CURRENT_SOURCE_DIR}/${NR_RRC_GRAMMAR}"
 )
 
-add_library(asn1_nr_rrc_hdrs INTERFACE ${nr_rrc_headers})
+add_library(asn1_nr_rrc_hdrs INTERFACE)
 target_include_directories(asn1_nr_rrc_hdrs INTERFACE "${CMAKE_CURRENT_BINARY_DIR}")
 
 add_library(asn1_nr_rrc ${nr_rrc_source} ${nr_rrc_headers})

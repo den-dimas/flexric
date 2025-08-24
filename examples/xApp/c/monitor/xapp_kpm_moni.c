@@ -39,13 +39,13 @@ static
 pthread_mutex_t mtx;
 
 static
-void log_gnb_ue_id(ue_id_e2sm_t ue_id)
-{
+void log_gnb_ue_id(ue_id_e2sm_t ue_id) {
   if (ue_id.gnb.gnb_cu_ue_f1ap_lst != NULL) {
     for (size_t i = 0; i < ue_id.gnb.gnb_cu_ue_f1ap_lst_len; i++) {
       printf("UE ID type = gNB-CU, gnb_cu_ue_f1ap = %u\n", ue_id.gnb.gnb_cu_ue_f1ap_lst[i]);
     }
-  } else {
+  }
+  else {
     printf("UE ID type = gNB, amf_ue_ngap_id = %lu\n", ue_id.gnb.amf_ue_ngap_id);
   }
   if (ue_id.gnb.ran_ue_id != NULL) {
@@ -54,8 +54,7 @@ void log_gnb_ue_id(ue_id_e2sm_t ue_id)
 }
 
 static
-void log_du_ue_id(ue_id_e2sm_t ue_id)
-{
+void log_du_ue_id(ue_id_e2sm_t ue_id) {
   printf("UE ID type = gNB-DU, gnb_cu_ue_f1ap = %u\n", ue_id.gnb_du.gnb_cu_ue_f1ap);
   if (ue_id.gnb_du.ran_ue_id != NULL) {
     printf("ran_ue_id = %lx\n", *ue_id.gnb_du.ran_ue_id); // RAN UE NGAP ID
@@ -63,8 +62,7 @@ void log_du_ue_id(ue_id_e2sm_t ue_id)
 }
 
 static
-void log_cuup_ue_id(ue_id_e2sm_t ue_id)
-{
+void log_cuup_ue_id(ue_id_e2sm_t ue_id) {
   printf("UE ID type = gNB-CU-UP, gnb_cu_cp_ue_e1ap = %u\n", ue_id.gnb_cu_up.gnb_cu_cp_ue_e1ap);
   if (ue_id.gnb_cu_up.ran_ue_id != NULL) {
     printf("ran_ue_id = %lx\n", *ue_id.gnb_cu_up.ran_ue_id); // RAN UE NGAP ID
@@ -85,31 +83,36 @@ log_ue_id log_ue_id_e2sm[END_UE_ID_E2SM] = {
 };
 
 static
-void log_int_value(byte_array_t name, meas_record_lst_t meas_record)
-{
+void log_int_value(byte_array_t name, meas_record_lst_t meas_record) {
   if (cmp_str_ba("RRU.PrbTotDl", name) == 0) {
     printf("RRU.PrbTotDl = %d [PRBs]\n", meas_record.int_val);
-  } else if (cmp_str_ba("RRU.PrbTotUl", name) == 0) {
+  }
+  else if (cmp_str_ba("RRU.PrbTotUl", name) == 0) {
     printf("RRU.PrbTotUl = %d [PRBs]\n", meas_record.int_val);
-  } else if (cmp_str_ba("DRB.PdcpSduVolumeDL", name) == 0) {
+  }
+  else if (cmp_str_ba("DRB.PdcpSduVolumeDL", name) == 0) {
     printf("DRB.PdcpSduVolumeDL = %d [kb]\n", meas_record.int_val);
-  } else if (cmp_str_ba("DRB.PdcpSduVolumeUL", name) == 0) {
+  }
+  else if (cmp_str_ba("DRB.PdcpSduVolumeUL", name) == 0) {
     printf("DRB.PdcpSduVolumeUL = %d [kb]\n", meas_record.int_val);
-  } else {
+  }
+  else {
     printf("Measurement Name not yet supported\n");
   }
 }
 
 static
-void log_real_value(byte_array_t name, meas_record_lst_t meas_record)
-{
+void log_real_value(byte_array_t name, meas_record_lst_t meas_record) {
   if (cmp_str_ba("DRB.RlcSduDelayDl", name) == 0) {
     printf("DRB.RlcSduDelayDl = %.2f [μs]\n", meas_record.real_val);
-  } else if (cmp_str_ba("DRB.UEThpDl", name) == 0) {
+  }
+  else if (cmp_str_ba("DRB.UEThpDl", name) == 0) {
     printf("DRB.UEThpDl = %.2f [kbps]\n", meas_record.real_val);
-  } else if (cmp_str_ba("DRB.UEThpUl", name) == 0) {
+  }
+  else if (cmp_str_ba("DRB.UEThpUl", name) == 0) {
     printf("DRB.UEThpUl = %.2f [kbps]\n", meas_record.real_val);
-  } else {
+  }
+  else {
     printf("Measurement Name not yet supported\n");
   }
 }
@@ -124,15 +127,13 @@ log_meas_value get_meas_value[END_MEAS_VALUE] = {
 };
 
 static
-void match_meas_name_type(meas_type_t meas_type, meas_record_lst_t meas_record)
-{
+void match_meas_name_type(meas_type_t meas_type, meas_record_lst_t meas_record) {
   // Get the value of the Measurement
   get_meas_value[meas_record.value](meas_type.name, meas_record);
 }
 
 static
-void match_id_meas_type(meas_type_t meas_type, meas_record_lst_t meas_record)
-{
+void match_id_meas_type(meas_type_t meas_type, meas_record_lst_t meas_record) {
   (void)meas_type;
   (void)meas_record;
   assert(false && "ID Measurement Type not yet supported");
@@ -147,8 +148,7 @@ check_meas_type match_meas_type[END_MEAS_TYPE] = {
 };
 
 static
-void log_kpm_measurements(kpm_ind_msg_format_1_t const* msg_frm_1)
-{
+void log_kpm_measurements(kpm_ind_msg_format_1_t const* msg_frm_1) {
   assert(msg_frm_1->meas_info_lst_len > 0 && "Cannot correctly print measurements");
 
   // UE Measurements per granularity period
@@ -169,8 +169,7 @@ void log_kpm_measurements(kpm_ind_msg_format_1_t const* msg_frm_1)
 }
 
 static
-void sm_cb_kpm(sm_ag_if_rd_t const* rd)
-{
+void sm_cb_kpm(sm_ag_if_rd_t const* rd) {
   assert(rd != NULL);
   assert(rd->type == INDICATION_MSG_AGENT_IF_ANS_V0);
   assert(rd->ind.type == KPM_STATS_V3_0);
@@ -196,16 +195,15 @@ void sm_cb_kpm(sm_ag_if_rd_t const* rd)
 
       // log measurements
       log_kpm_measurements(&msg_frm_3->meas_report_per_ue[i].ind_msg_format_1);
-      
+
     }
     counter++;
   }
 }
 
 static
-test_info_lst_t filter_predicate(test_cond_type_e type, test_cond_e cond, int value)
-{
-  test_info_lst_t dst = {0};
+test_info_lst_t filter_predicate(test_cond_type_e type, test_cond_e cond, int value) {
+  test_info_lst_t dst = { 0 };
 
   dst.test_cond_type = type;
   // It can only be TRUE_TEST_COND_TYPE so it does not matter the type
@@ -232,9 +230,8 @@ test_info_lst_t filter_predicate(test_cond_type_e type, test_cond_e cond, int va
 }
 
 static
-label_info_lst_t fill_kpm_label(void)
-{
-  label_info_lst_t label_item = {0};
+label_info_lst_t fill_kpm_label(void) {
+  label_info_lst_t label_item = { 0 };
 
   label_item.noLabel = ecalloc(1, sizeof(enum_value_e));
   *label_item.noLabel = TRUE_ENUM_VALUE;
@@ -243,11 +240,10 @@ label_info_lst_t fill_kpm_label(void)
 }
 
 static
-kpm_act_def_format_1_t fill_act_def_frm_1(ric_report_style_item_t const* report_item)
-{
+kpm_act_def_format_1_t fill_act_def_frm_1(ric_report_style_item_t const* report_item) {
   assert(report_item != NULL);
 
-  kpm_act_def_format_1_t ad_frm_1 = {0};
+  kpm_act_def_format_1_t ad_frm_1 = { 0 };
 
   size_t const sz = report_item->meas_info_for_action_lst_len;
 
@@ -286,12 +282,11 @@ kpm_act_def_format_1_t fill_act_def_frm_1(ric_report_style_item_t const* report_
 }
 
 static
-kpm_act_def_t fill_report_style_4(ric_report_style_item_t const* report_item)
-{
+kpm_act_def_t fill_report_style_4(ric_report_style_item_t const* report_item) {
   assert(report_item != NULL);
   assert(report_item->act_def_format_type == FORMAT_4_ACTION_DEFINITION);
 
-  kpm_act_def_t act_def = {.type = FORMAT_4_ACTION_DEFINITION};
+  kpm_act_def_t act_def = { .type = FORMAT_4_ACTION_DEFINITION };
 
   // Fill matching condition
   // [1, 32768]
@@ -311,7 +306,7 @@ kpm_act_def_t fill_report_style_4(ric_report_style_item_t const* report_item)
   return act_def;
 }
 
-typedef kpm_act_def_t (*fill_kpm_act_def)(ric_report_style_item_t const* report_item);
+typedef kpm_act_def_t(*fill_kpm_act_def)(ric_report_style_item_t const* report_item);
 
 static
 fill_kpm_act_def get_kpm_act_def[END_RIC_SERVICE_REPORT] = {
@@ -323,12 +318,11 @@ fill_kpm_act_def get_kpm_act_def[END_RIC_SERVICE_REPORT] = {
 };
 
 static
-kpm_sub_data_t gen_kpm_subs(kpm_ran_function_def_t const* ran_func)
-{
+kpm_sub_data_t gen_kpm_subs(kpm_ran_function_def_t const* ran_func) {
   assert(ran_func != NULL);
   assert(ran_func->ric_event_trigger_style_list != NULL);
 
-  kpm_sub_data_t kpm_sub = {0};
+  kpm_sub_data_t kpm_sub = { 0 };
 
   // Generate Event Trigger
   assert(ran_func->ric_event_trigger_style_list[0].format_type == FORMAT_1_RIC_EVENT_TRIGGER);
@@ -350,8 +344,7 @@ kpm_sub_data_t gen_kpm_subs(kpm_ran_function_def_t const* ran_func)
 }
 
 static
-bool eq_sm(sm_ran_function_t const* elem, int const id)
-{
+bool eq_sm(sm_ran_function_t const* elem, int const id) {
   if (elem->id == id)
     return true;
 
@@ -359,8 +352,7 @@ bool eq_sm(sm_ran_function_t const* elem, int const id)
 }
 
 static
-size_t find_sm_idx(sm_ran_function_t* rf, size_t sz, bool (*f)(sm_ran_function_t const*, int const), int const id)
-{
+size_t find_sm_idx(sm_ran_function_t* rf, size_t sz, bool (*f)(sm_ran_function_t const*, int const), int const id) {
   for (size_t i = 0; i < sz; i++) {
     if (f(&rf[i], id))
       return i;
@@ -369,8 +361,7 @@ size_t find_sm_idx(sm_ran_function_t* rf, size_t sz, bool (*f)(sm_ran_function_t
   assert(0 != 0 && "SM ID could not be found in the RAN Function List");
 }
 
-int main(int argc, char* argv[])
-{
+int main(int argc, char* argv[]) {
   fr_args_t args = init_fr_args(argc, argv);
 
   // Init the xApp
@@ -384,7 +375,7 @@ int main(int argc, char* argv[])
 
   printf("Connected E2 nodes = %d\n", nodes.len);
 
-  pthread_mutexattr_t attr = {0};
+  pthread_mutexattr_t attr = { 0 };
   int rc = pthread_mutex_init(&mtx, &attr);
   assert(rc == 0);
 
@@ -417,7 +408,7 @@ int main(int argc, char* argv[])
   // END KPM
   ////////////
 
-  xapp_wait_end_api();
+  sleep(10);
 
   for (int i = 0; i < nodes.len; ++i) {
     // Remove the handle previously returned
