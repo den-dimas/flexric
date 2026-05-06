@@ -3,6 +3,24 @@
 set(NR_RRC_GRAMMAR nr-rrc-17.3.0.asn1)
 
 set(nr_rrc_source
+    asn_codecs_prim_cbor.c
+    BIT_STRING_cbor.c
+    BOOLEAN_cbor.c
+    cbor_decoder.c
+    cbor_encoder.c
+    cbor_support.c
+    constr_CHOICE_cbor.c
+    constr_SEQUENCE_cbor.c
+    constr_SEQUENCE_OF_cbor.c
+    constr_SET_OF_cbor.c
+    ENUMERATED_cbor.c
+    INTEGER_cbor.c
+    NativeEnumerated_cbor.c
+    NativeInteger_cbor.c
+    NULL_cbor.c
+    OCTET_STRING_cbor.c
+    OPEN_TYPE_cbor.c
+    OPEN_TYPE_print.c
     ANY_aper.c
     ANY.c
     ANY_uper.c
