@@ -17,109 +17,105 @@
 #include <signal.h>
 #include <pthread.h>
 
-static
-uint64_t const period_ms = 1000;
+static uint64_t const period_ms = 1000;
 
-static
-pthread_mutex_t mtx;
+static pthread_mutex_t mtx;
 
-static
-assoc_ht_open_t ht = {0};
+static assoc_ht_open_t ht = {0};
 
-static
-uint32_t hash_func(const void* key_v)
+static uint32_t hash_func(const void *key_v)
 {
-  char* key = *(char**)(key_v);
+  char *key = *(char **)(key_v);
   static const uint32_t seed = 42;
-  return murmur3_32((uint8_t*)key, strlen(key), seed);
+  return murmur3_32((uint8_t *)key, strlen(key), seed);
 }
 
-static
-bool cmp_str(const void* a, const void* b)
+static bool cmp_str(const void *a, const void *b)
 {
-  char* a_str = *(char**)(a);
-  char* b_str = *(char**)(b);
+  char *a_str = *(char **)(a);
+  char *b_str = *(char **)(b);
 
   int const ret = strcmp(a_str, b_str);
   return ret == 0;
 }
 
-static
-void free_str(void* key, void* value)
+static void free_str(void *key, void *value)
 {
-  free(*(char**)key);
+  free(*(char **)key);
   free(value);
 }
 
-static
-void free_kpm_meas_unit_hash_table(void)
+static void free_kpm_meas_unit_hash_table(void)
 {
   assoc_ht_open_free(&ht);
 }
 
-static
-void init_kpm_meas_unit_hash_table(void)
+static void init_kpm_meas_unit_hash_table(void)
 {
   FILE *fp = fopen(KPM_MEAS_LIST, "r");
-  if (!fp) {
+  if (!fp)
+  {
     printf("Cannot open the file \"%s\".\n", KPM_MEAS_LIST);
     perror("Error");
     return;
   }
 
-  assoc_ht_open_init(&ht, sizeof(char*), cmp_str, free_str, hash_func);
+  assoc_ht_open_init(&ht, sizeof(char *), cmp_str, free_str, hash_func);
   char line[128];
-  while (fgets(line, sizeof(line), fp)) {
+  while (fgets(line, sizeof(line), fp))
+  {
     char *col1, *col2;
     sscanf(line, "%ms %ms", &col1, &col2);
-    assoc_ht_open_insert(&ht, &col1, sizeof(char*), col2);
+    assoc_ht_open_insert(&ht, &col1, sizeof(char *), col2);
   }
   fclose(fp);
 }
 
-static
-char *get_meas_unit(const char *name)
+static char *get_meas_unit(const char *name)
 {
   return assoc_ht_open_value(&ht, &name);
 }
 
-static
-void log_gnb_ue_id(ue_id_e2sm_t ue_id)
+static void log_gnb_ue_id(ue_id_e2sm_t ue_id)
 {
-  if (ue_id.gnb.gnb_cu_ue_f1ap_lst != NULL) {
-    for (size_t i = 0; i < ue_id.gnb.gnb_cu_ue_f1ap_lst_len; i++) {
+  if (ue_id.gnb.gnb_cu_ue_f1ap_lst != NULL)
+  {
+    for (size_t i = 0; i < ue_id.gnb.gnb_cu_ue_f1ap_lst_len; i++)
+    {
       printf("UE ID type = gNB-CU, gnb_cu_ue_f1ap = %u\n", ue_id.gnb.gnb_cu_ue_f1ap_lst[i]);
     }
-  } else {
+  }
+  else
+  {
     printf("UE ID type = gNB, amf_ue_ngap_id = %lu\n", ue_id.gnb.amf_ue_ngap_id);
   }
-  if (ue_id.gnb.ran_ue_id != NULL) {
+  if (ue_id.gnb.ran_ue_id != NULL)
+  {
     printf("ran_ue_id = %lx\n", *ue_id.gnb.ran_ue_id); // RAN UE NGAP ID
   }
 }
 
-static
-void log_du_ue_id(ue_id_e2sm_t ue_id)
+static void log_du_ue_id(ue_id_e2sm_t ue_id)
 {
   printf("UE ID type = gNB-DU, gnb_cu_ue_f1ap = %u\n", ue_id.gnb_du.gnb_cu_ue_f1ap);
-  if (ue_id.gnb_du.ran_ue_id != NULL) {
+  if (ue_id.gnb_du.ran_ue_id != NULL)
+  {
     printf("ran_ue_id = %lx\n", *ue_id.gnb_du.ran_ue_id); // RAN UE NGAP ID
   }
 }
 
-static
-void log_cuup_ue_id(ue_id_e2sm_t ue_id)
+static void log_cuup_ue_id(ue_id_e2sm_t ue_id)
 {
   printf("UE ID type = gNB-CU-UP, gnb_cu_cp_ue_e1ap = %u\n", ue_id.gnb_cu_up.gnb_cu_cp_ue_e1ap);
-  if (ue_id.gnb_cu_up.ran_ue_id != NULL) {
+  if (ue_id.gnb_cu_up.ran_ue_id != NULL)
+  {
     printf("ran_ue_id = %lx\n", *ue_id.gnb_cu_up.ran_ue_id); // RAN UE NGAP ID
   }
 }
 
 typedef void (*log_ue_id)(ue_id_e2sm_t ue_id);
 
-static
-log_ue_id log_ue_id_e2sm[END_UE_ID_E2SM] = {
+static log_ue_id log_ue_id_e2sm[END_UE_ID_E2SM] = {
     log_gnb_ue_id, // common for gNB-mono, CU and CU-CP
     log_du_ue_id,
     log_cuup_ue_id,
@@ -129,19 +125,20 @@ log_ue_id log_ue_id_e2sm[END_UE_ID_E2SM] = {
     NULL,
 };
 
-static
-void log_int_value(const char *name_str, const label_info_lst_t label_info, const meas_record_lst_t meas_record)
+static void log_int_value(const char *name_str, const label_info_lst_t label_info, const meas_record_lst_t meas_record)
 {
   char *name_unit = get_meas_unit(name_str);
-  if (label_info.noLabel != NULL) {
+  if (label_info.noLabel != NULL)
+  {
     printf("%s = %d %s\n", name_str, meas_record.int_val, name_unit);
-  } else if (label_info.distBinX != NULL && meas_record.int_val > 0) {
+  }
+  else if (label_info.distBinX != NULL && meas_record.int_val > 0)
+  {
     printf("%s[BinX=%d][BinY=%d][BinZ=%d] = %d %s\n", name_str, *label_info.distBinX, *label_info.distBinY, *label_info.distBinZ, meas_record.int_val, name_unit);
   }
 }
 
-static
-void log_real_value(const char *name_str, const label_info_lst_t label_info, const meas_record_lst_t meas_record)
+static void log_real_value(const char *name_str, const label_info_lst_t label_info, const meas_record_lst_t meas_record)
 {
   (void)label_info;
   char *name_unit = get_meas_unit(name_str);
@@ -150,15 +147,13 @@ void log_real_value(const char *name_str, const label_info_lst_t label_info, con
 
 typedef void (*log_meas_value)(const char *name_str, const label_info_lst_t label_info, const meas_record_lst_t meas_record);
 
-static
-log_meas_value get_meas_value[END_MEAS_VALUE] = {
+static log_meas_value get_meas_value[END_MEAS_VALUE] = {
     log_int_value,
     log_real_value,
     NULL,
 };
 
-static
-void match_meas_name_type(const meas_type_t meas_type, const label_info_lst_t label_info, const meas_record_lst_t record_item)
+static void match_meas_name_type(const meas_type_t meas_type, const label_info_lst_t label_info, const meas_record_lst_t record_item)
 {
   // Get the value of the Measurement
   char *name_str = cp_ba_to_str(meas_type.name);
@@ -166,8 +161,7 @@ void match_meas_name_type(const meas_type_t meas_type, const label_info_lst_t la
   free(name_str);
 }
 
-static
-void match_id_meas_type(const meas_type_t meas_type, const label_info_lst_t label_info, const meas_record_lst_t record_item)
+static void match_id_meas_type(const meas_type_t meas_type, const label_info_lst_t label_info, const meas_record_lst_t record_item)
 {
   (void)meas_type;
   (void)label_info;
@@ -177,24 +171,25 @@ void match_id_meas_type(const meas_type_t meas_type, const label_info_lst_t labe
 
 typedef void (*check_meas_type)(const meas_type_t meas_type, const label_info_lst_t label_info, const meas_record_lst_t meas_record);
 
-static
-check_meas_type match_meas_type[END_MEAS_TYPE] = {
+static check_meas_type match_meas_type[END_MEAS_TYPE] = {
     match_meas_name_type,
     match_id_meas_type,
 };
 
-static
-void log_kpm_measurements(kpm_ind_msg_format_1_t const* msg_frm_1)
+static void log_kpm_measurements(kpm_ind_msg_format_1_t const *msg_frm_1)
 {
   assert(msg_frm_1->meas_info_lst_len > 0 && "Cannot correctly print measurements");
 
   // UE Measurements per granularity period
-  for (size_t j = 0; j < msg_frm_1->meas_data_lst_len; j++) {
+  for (size_t j = 0; j < msg_frm_1->meas_data_lst_len; j++)
+  {
     meas_data_lst_t const data_item = msg_frm_1->meas_data_lst[j];
 
-    for (size_t i = 0; i < msg_frm_1->meas_info_lst_len; i++) {
+    for (size_t i = 0; i < msg_frm_1->meas_info_lst_len; i++)
+    {
       const meas_info_format_1_lst_t info_item = msg_frm_1->meas_info_lst[i];
-      for (size_t z = 0; z < info_item.label_info_lst_len; z++) {
+      for (size_t z = 0; z < info_item.label_info_lst_len; z++)
+      {
         const label_info_lst_t label_info = info_item.label_info_lst[z];
         const meas_record_lst_t record_item = data_item.meas_record_lst[i + z];
 
@@ -207,11 +202,11 @@ void log_kpm_measurements(kpm_ind_msg_format_1_t const* msg_frm_1)
   }
 }
 
-static
-void log_kpm_ind_msg_frm_3(kpm_ind_msg_format_3_t const* msg)
+static void log_kpm_ind_msg_frm_3(kpm_ind_msg_format_3_t const *msg)
 {
   // Reported list of measurements per UE
-  for (size_t i = 0; i < msg->ue_meas_report_lst_len; i++) {
+  for (size_t i = 0; i < msg->ue_meas_report_lst_len; i++)
+  {
     // log UE ID
     ue_id_e2sm_t const ue_id_e2sm = msg->meas_report_per_ue[i].ue_meas_report_lst;
     ue_id_e2sm_e const type = ue_id_e2sm.type;
@@ -222,16 +217,15 @@ void log_kpm_ind_msg_frm_3(kpm_ind_msg_format_3_t const* msg)
   }
 }
 
-static
-void sm_cb_kpm(sm_ag_if_rd_t const* rd)
+static void sm_cb_kpm(sm_ag_if_rd_t const *rd)
 {
   assert(rd != NULL);
   assert(rd->type == INDICATION_MSG_AGENT_IF_ANS_V0);
   assert(rd->ind.type == KPM_STATS_V3_0);
 
   // Reading Indication Message Format 3
-  kpm_ind_data_t const* ind = &rd->ind.kpm.ind;
-  kpm_ric_ind_hdr_format_1_t const* hdr_frm_1 = &ind->hdr.kpm_ric_ind_hdr_format_1;
+  kpm_ind_data_t const *ind = &rd->ind.kpm.ind;
+  kpm_ric_ind_hdr_format_1_t const *hdr_frm_1 = &ind->hdr.kpm_ric_ind_hdr_format_1;
 
   int64_t const now = time_now_us();
   static int counter = 1;
@@ -240,19 +234,23 @@ void sm_cb_kpm(sm_ag_if_rd_t const* rd)
 
     printf("\n%7d KPM ind_msg latency = %ld [μs]\n", counter, now - hdr_frm_1->collectStartTime); // xApp <-> E2 Node
 
-    if (ind->msg.type == FORMAT_1_INDICATION_MESSAGE) {
+    if (ind->msg.type == FORMAT_1_INDICATION_MESSAGE)
+    {
       log_kpm_measurements(&ind->msg.frm_1);
-    } else if (ind->msg.type == FORMAT_3_INDICATION_MESSAGE) {
+    }
+    else if (ind->msg.type == FORMAT_3_INDICATION_MESSAGE)
+    {
       log_kpm_ind_msg_frm_3(&ind->msg.frm_3);
-    } else {
+    }
+    else
+    {
       printf("KPM Indication Message %d logging not yet implemented.\n", ind->msg.type);
     }
     counter++;
   }
 }
 
-static
-test_info_lst_t filter_predicate(test_cond_type_e type, test_cond_e cond, int value)
+static test_info_lst_t filter_predicate(test_cond_type_e type, test_cond_e cond, int value)
 {
   test_info_lst_t dst = {0};
 
@@ -280,8 +278,7 @@ test_info_lst_t filter_predicate(test_cond_type_e type, test_cond_e cond, int va
   return dst;
 }
 
-static
-label_info_lst_t fill_kpm_label(void)
+static label_info_lst_t fill_kpm_label(void)
 {
   label_info_lst_t label_item = {0};
 
@@ -291,8 +288,7 @@ label_info_lst_t fill_kpm_label(void)
   return label_item;
 }
 
-static
-kpm_act_def_format_1_t fill_act_def_frm_1(ric_report_style_item_t const* report_item)
+static kpm_act_def_format_1_t fill_act_def_frm_1(ric_report_style_item_t const *report_item)
 {
   assert(report_item != NULL);
 
@@ -305,8 +301,9 @@ kpm_act_def_format_1_t fill_act_def_frm_1(ric_report_style_item_t const* report_
   ad_frm_1.meas_info_lst = calloc(sz, sizeof(meas_info_format_1_lst_t));
   assert(ad_frm_1.meas_info_lst != NULL && "Memory exhausted");
 
-  for (size_t i = 0; i < sz; i++) {
-    meas_info_format_1_lst_t* meas_item = &ad_frm_1.meas_info_lst[i];
+  for (size_t i = 0; i < sz; i++)
+  {
+    meas_info_format_1_lst_t *meas_item = &ad_frm_1.meas_info_lst[i];
     // 8.3.9
     // Measurement Name
     meas_item->meas_type.type = NAME_MEAS_TYPE;
@@ -334,8 +331,7 @@ kpm_act_def_format_1_t fill_act_def_frm_1(ric_report_style_item_t const* report_
   return ad_frm_1;
 }
 
-static
-kpm_act_def_t fill_report_style_4(ric_report_style_item_t const* report_item)
+static kpm_act_def_t fill_report_style_4(ric_report_style_item_t const *report_item)
 {
   assert(report_item != NULL);
   assert(report_item->act_def_format_type == FORMAT_4_ACTION_DEFINITION);
@@ -349,9 +345,23 @@ kpm_act_def_t fill_report_style_4(ric_report_style_item_t const* report_item)
   assert(act_def.frm_4.matching_cond_lst != NULL && "Memory exhausted");
   // Filter connected UEs by S-NSSAI criteria
   test_cond_type_e const type = S_NSSAI_TEST_COND_TYPE; // CQI_TEST_COND_TYPE
-  test_cond_e const condition = EQUAL_TEST_COND; // GREATERTHAN_TEST_COND
+  test_cond_e const condition = EQUAL_TEST_COND;        // GREATERTHAN_TEST_COND
   int const value = 1;
-  act_def.frm_4.matching_cond_lst[0].test_info_lst = filter_predicate(type, condition, value);
+  uint8_t snssai_bytes[4] = {0x01, 0x01, 0x02, 0x03}; // SST=1, SD=010203
+
+  test_info_lst_t snssai_cond = {0};
+  snssai_cond.test_cond_type = S_NSSAI_TEST_COND_TYPE;
+  snssai_cond.test_cond = calloc(1, sizeof(test_cond_e));
+  *snssai_cond.test_cond = EQUAL_TEST_COND;
+
+  snssai_cond.test_cond_value = calloc(1, sizeof(test_cond_value_t));
+  snssai_cond.test_cond_value->type = OCTET_STRING_TEST_COND_VALUE;
+  snssai_cond.test_cond_value->octet_string_value = calloc(1, sizeof(byte_array_t));
+  snssai_cond.test_cond_value->octet_string_value->len = sizeof(snssai_bytes);
+  snssai_cond.test_cond_value->octet_string_value->buf = calloc(sizeof(snssai_bytes), 1);
+  memcpy(snssai_cond.test_cond_value->octet_string_value->buf, snssai_bytes, sizeof(snssai_bytes));
+
+  act_def.frm_4.matching_cond_lst[0].test_info_lst = snssai_cond;
 
   // Fill Action Definition Format 1
   // 8.2.1.2.1
@@ -360,8 +370,7 @@ kpm_act_def_t fill_report_style_4(ric_report_style_item_t const* report_item)
   return act_def;
 }
 
-static
-label_info_lst_t fill_distribution_bin_label(const uint32_t x, const uint32_t y, const uint32_t z)
+static label_info_lst_t fill_distribution_bin_label(const uint32_t x, const uint32_t y, const uint32_t z)
 {
   label_info_lst_t label_item = {0};
 
@@ -380,8 +389,7 @@ label_info_lst_t fill_distribution_bin_label(const uint32_t x, const uint32_t y,
   return label_item;
 }
 
-static
-kpm_act_def_t fill_report_style_1(ric_report_style_item_t const* report_item)
+static kpm_act_def_t fill_report_style_1(ric_report_style_item_t const *report_item)
 {
   assert(report_item != NULL);
   assert(report_item->act_def_format_type == FORMAT_1_ACTION_DEFINITION);
@@ -391,8 +399,9 @@ kpm_act_def_t fill_report_style_1(ric_report_style_item_t const* report_item)
   // [1, 65535]
   act_def.frm_1.meas_info_lst_len = report_item->meas_info_for_action_lst_len;
   act_def.frm_1.meas_info_lst = ecalloc(act_def.frm_1.meas_info_lst_len, sizeof(meas_info_format_1_lst_t));
-  for (size_t i = 0; i < act_def.frm_1.meas_info_lst_len; i++) {
-    meas_info_format_1_lst_t* meas_item = &act_def.frm_1.meas_info_lst[i];
+  for (size_t i = 0; i < act_def.frm_1.meas_info_lst_len; i++)
+  {
+    meas_info_format_1_lst_t *meas_item = &act_def.frm_1.meas_info_lst[i];
     // 8.3.9
     // Measurement Name
     meas_item->meas_type.type = NAME_MEAS_TYPE;
@@ -400,19 +409,25 @@ kpm_act_def_t fill_report_style_1(ric_report_style_item_t const* report_item)
 
     // [1, 2147483647]
     // 8.3.11
-    if (cmp_str_ba("CARR.PDSCHMCSDist", meas_item->meas_type.name) == 0) {
+    if (cmp_str_ba("CARR.PDSCHMCSDist", meas_item->meas_type.name) == 0)
+    {
       /// 1-8 RI, 1-3 MCS table, 0-31 MCS value
       meas_item->label_info_lst_len = 8 * 3 * 32;
       meas_item->label_info_lst = ecalloc(meas_item->label_info_lst_len, sizeof(label_info_lst_t));
       size_t idx = 0;
-      for (uint32_t x = 1; x <= 8; x++) {
-        for (uint32_t y = 1; y <= 3; y++) {
-          for(uint32_t z = 0; z <= 31; z++) {
+      for (uint32_t x = 1; x <= 8; x++)
+      {
+        for (uint32_t y = 1; y <= 3; y++)
+        {
+          for (uint32_t z = 0; z <= 31; z++)
+          {
             meas_item->label_info_lst[idx++] = fill_distribution_bin_label(x, y, z);
           }
         }
       }
-    } else {
+    }
+    else
+    {
       meas_item->label_info_lst_len = 1;
       meas_item->label_info_lst = ecalloc(meas_item->label_info_lst_len, sizeof(label_info_lst_t));
       meas_item->label_info_lst[0] = fill_kpm_label();
@@ -434,10 +449,9 @@ kpm_act_def_t fill_report_style_1(ric_report_style_item_t const* report_item)
   return act_def;
 }
 
-typedef kpm_act_def_t (*fill_kpm_act_def)(ric_report_style_item_t const* report_item);
+typedef kpm_act_def_t (*fill_kpm_act_def)(ric_report_style_item_t const *report_item);
 
-static
-fill_kpm_act_def get_kpm_act_def[END_RIC_SERVICE_REPORT] = {
+static fill_kpm_act_def get_kpm_act_def[END_RIC_SERVICE_REPORT] = {
     fill_report_style_1,
     NULL,
     NULL,
@@ -445,8 +459,7 @@ fill_kpm_act_def get_kpm_act_def[END_RIC_SERVICE_REPORT] = {
     NULL,
 };
 
-static
-kpm_sub_data_t gen_kpm_subs(kpm_ran_function_def_t const* ran_func, ric_report_style_item_t const* report_item)
+static kpm_sub_data_t gen_kpm_subs(kpm_ran_function_def_t const *ran_func, ric_report_style_item_t const *report_item)
 {
   assert(ran_func != NULL);
   assert(ran_func->ric_event_trigger_style_list != NULL);
@@ -471,8 +484,7 @@ kpm_sub_data_t gen_kpm_subs(kpm_ran_function_def_t const* ran_func, ric_report_s
   return kpm_sub;
 }
 
-static
-bool eq_sm(sm_ran_function_t const* elem, int const id)
+static bool eq_sm(sm_ran_function_t const *elem, int const id)
 {
   if (elem->id == id)
     return true;
@@ -480,10 +492,10 @@ bool eq_sm(sm_ran_function_t const* elem, int const id)
   return false;
 }
 
-static
-size_t find_sm_idx(sm_ran_function_t* rf, size_t sz, bool (*f)(sm_ran_function_t const*, int const), int const id)
+static size_t find_sm_idx(sm_ran_function_t *rf, size_t sz, bool (*f)(sm_ran_function_t const *, int const), int const id)
 {
-  for (size_t i = 0; i < sz; i++) {
+  for (size_t i = 0; i < sz; i++)
+  {
     if (f(&rf[i], id))
       return i;
   }
@@ -492,7 +504,7 @@ size_t find_sm_idx(sm_ran_function_t* rf, size_t sz, bool (*f)(sm_ran_function_t
   return 0;
 }
 
-int main(int argc, char* argv[])
+int main(int argc, char *argv[])
 {
   fr_args_t args = init_fr_args(argc, argv);
 
@@ -513,7 +525,7 @@ int main(int argc, char* argv[])
   int rc = pthread_mutex_init(&mtx, &attr);
   assert(rc == 0);
 
-  sm_ans_xapp_t** hndl = (sm_ans_xapp_t**)calloc(nodes.len, sizeof(sm_ans_xapp_t*));
+  sm_ans_xapp_t **hndl = (sm_ans_xapp_t **)calloc(nodes.len, sizeof(sm_ans_xapp_t *));
   assert(hndl != NULL);
 
   ////////////
@@ -521,8 +533,9 @@ int main(int argc, char* argv[])
   ////////////
   int const KPM_ran_function = 2;
 
-  for (size_t i = 0; i < nodes.len; ++i) {
-    e2_node_connected_xapp_t* n = &nodes.n[i];
+  for (size_t i = 0; i < nodes.len; ++i)
+  {
+    e2_node_connected_xapp_t *n = &nodes.n[i];
 
     size_t const idx = find_sm_idx(n->rf, n->len_rf, eq_sm, KPM_ran_function);
     assert(n->rf[idx].defn.type == KPM_RAN_FUNC_DEF_E && "KPM is not the received RAN Function");
@@ -531,7 +544,8 @@ int main(int argc, char* argv[])
     const size_t sz_report_styles = n->rf[idx].defn.kpm.sz_ric_report_style_list;
     hndl[i] = calloc(sz_report_styles, sizeof(sm_ans_xapp_t));
     assert(hndl[i] != NULL);
-    for (size_t j = 0; j < sz_report_styles; j++) {
+    for (size_t j = 0; j < sz_report_styles; j++)
+    {
       ric_report_style_item_t *report_item = &n->rf[idx].defn.kpm.ric_report_style_list[j];
       // Generate KPM SUBSCRIPTION message
       kpm_sub_data_t kpm_sub = gen_kpm_subs(&n->rf[idx].defn.kpm, report_item);
@@ -548,10 +562,12 @@ int main(int argc, char* argv[])
 
   xapp_wait_end_api();
 
-  for (int i = 0; i < nodes.len; ++i) {
-    e2_node_connected_xapp_t* n = &nodes.n[i];
+  for (int i = 0; i < nodes.len; ++i)
+  {
+    e2_node_connected_xapp_t *n = &nodes.n[i];
     size_t const idx = find_sm_idx(n->rf, n->len_rf, eq_sm, KPM_ran_function);
-    for (size_t j = 0; j < n->rf[idx].defn.kpm.sz_ric_report_style_list; j++) {
+    for (size_t j = 0; j < n->rf[idx].defn.kpm.sz_ric_report_style_list; j++)
+    {
       // Remove the handle previously returned
       if (hndl[i][j].success == true)
         rm_report_sm_xapp_api(hndl[i][j].u.handle);
